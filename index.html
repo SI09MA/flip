@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Flip">
+<meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11141b" media="(prefers-color-scheme: dark)">
+<title>Flip</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-f-180.png">
+<link rel="icon" href="icon-f-180.png">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--card2:#f2f4f9;--ink:#171c28;--ink2:#525b6e;--ink3:#727b8e;--line:#dde2ec;--accent:#27448f;--soft:#e2e8f8;--on:#fff;
+--red:#bf3b2f;--red-soft:#fae7e4;--green:#1e7547;--green-soft:#e0f2e8;--amber:#94600c;--amber-soft:#fcf0d9;--rule:#dfe6f5;--shadow:0 1px 2px rgba(20,30,60,.05),0 6px 18px rgba(20,30,60,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#11141b;--card:#1b202b;--card2:#252b38;--ink:#edf0f6;--ink2:#aab3c5;--ink3:#8790a3;--line:#2e3545;--accent:#8faaf5;--soft:#232e4d;--on:#10172b;
+--red:#f08d80;--red-soft:#3b2220;--green:#74d3a0;--green-soft:#1c3529;--amber:#e6b762;--amber-soft:#392e19;--rule:#262d3c;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:1000px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+h1{font-size:30px;font-weight:750;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere;min-width:0}
+h2{margin:0;font-size:17px}
+.ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink2);flex:none}
+.ib:active{background:var(--line)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.back{display:flex;align-items:center;color:var(--accent);font-weight:600;min-height:44px;margin-left:-6px}
+.sync{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px;font-size:13px;color:var(--ink2)}
+.sync .st{min-width:0}.sync .hot{color:var(--amber);font-weight:650;display:block}
+.sync .bs{display:flex;gap:6px;flex:none}
+.mini{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:650;color:var(--accent);background:var(--soft);padding:0 12px;min-height:38px;border-radius:10px}
+.mini svg{width:16px;height:16px}
+.mini.warnb{background:var(--amber-soft);color:var(--amber)}
+.hero{background:#27448f;color:#fff;border-radius:20px;padding:18px 20px;margin-bottom:14px}
+.hero .v{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.15}
+.hero .k{opacity:.88;font-size:15px;margin-bottom:14px}
+.hero .btn{background:#fff;color:#27448f}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:0 14px;min-height:50px;border-radius:14px;font-weight:650;background:var(--accent);color:var(--on)}
+.btn.sec{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.sheet .btn.sec{background:var(--card2);box-shadow:none}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn:active{opacity:.82}.btn:disabled{opacity:.45}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:0 12px;color:var(--ink3);box-shadow:var(--shadow);margin-bottom:6px}
+.search input{flex:1;min-width:0;border:0;background:none;outline:none;padding:12px 0}
+.gt{font-size:14px;font-weight:650;color:var(--ink2);margin:18px 4px 7px}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
+.deck{background:var(--card);border-radius:16px;padding:14px 16px;text-align:left;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:3px;min-width:0}
+.deck:active{background:var(--card2)}
+.deck .t{display:flex;justify-content:space-between;gap:10px;font-weight:650;font-size:17px;overflow-wrap:anywhere}
+.deck .s,.note{font-size:14px;color:var(--ink3)}
+.due{color:var(--accent);background:var(--soft);border-radius:8px;padding:1px 8px;font-size:15px;flex:none;align-self:flex-start}
+.deck .s.ex,.ex{color:var(--amber);font-weight:650}
+.bar{height:7px;border-radius:4px;background:var(--card2);overflow:hidden;display:flex;margin-top:8px}
+.bar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink2);margin-top:9px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:6px}
+.panel{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:12px}
+.list{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+.li:last-child{border:0}.li:active{background:var(--card2)}
+.li .m{flex:1;min-width:0}.li b{font-weight:600;display:block;overflow-wrap:anywhere}
+.li span.s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--ink3)}
+.lv{width:10px;height:10px;border-radius:5px;flex:none}
+.empty{text-align:center;color:var(--ink2);padding:34px 14px}
+.fab{position:fixed;right:max(20px,calc(50% - 480px));bottom:calc(env(safe-area-inset-bottom) + 24px);height:56px;padding:0 20px 0 16px;border-radius:28px;background:var(--accent);color:var(--on);display:flex;align-items:center;gap:8px;font-weight:650;box-shadow:0 6px 20px rgba(20,30,70,.28);z-index:10}
+/* Lernen */
+body.st .app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:720px;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+.prog{flex:1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.kk{flex:1;min-height:0;overflow-y:auto;background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin:8px 0 12px;display:flex;flex-direction:column;position:relative}
+.kk .hd{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink3);padding:12px 18px 10px;border-bottom:2px solid var(--red);position:sticky;top:0;background:var(--card);z-index:1}
+.kk .q{padding:22px 18px;font-size:24px;font-weight:650;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}
+.kk .q.long{font-size:19px}
+.kk .a{padding:18px;border-top:1px solid var(--rule);font-size:21px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.kk .a.long{font-size:17px}
+.kk .n{padding:0 18px 18px;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+.kk .rules{flex:1;min-height:30px;background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px)}
+.verd{margin:0 18px 16px;padding:10px 12px;border-radius:12px;font-weight:600;overflow-wrap:anywhere}
+.verd.ok{background:var(--green-soft);color:var(--green)}.verd.no{background:var(--red-soft);color:var(--red)}
+.no{background:var(--red-soft)!important;color:var(--red)!important}.yes{background:var(--green-soft)!important;color:var(--green)!important}
+.pick{box-shadow:inset 0 0 0 2px currentColor}
+.tin{width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;margin-bottom:10px;outline-color:var(--accent)}
+/* Sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,14,25,.42);z-index:50}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;background:var(--bg);border-radius:20px 20px 0 0;z-index:51;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 16px}
+.sh h2{text-align:center}.sh button{color:var(--accent);font-weight:650;min-height:44px;justify-self:start}.sh button:last-child{justify-self:end}
+.sb{overflow-y:auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 22px)}
+.sb>.btn,.sb>.row2{margin-bottom:10px}
+.grp{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.sb .gt{margin-top:6px}
+.f{display:flex;align-items:center;gap:12px;padding:0 14px;min-height:50px;border-bottom:1px solid var(--line)}
+.f:last-child{border:0}.f label{flex:none}.f input,.f select{flex:1;min-width:0;border:0;background:none;text-align:right;outline:none;padding:12px 0}
+.f input[type=checkbox]{flex:none;width:24px;height:24px;margin-left:auto;accent-color:var(--accent)}
+.f input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px}
+textarea{width:100%;display:block;border:0;background:none;outline:none;padding:4px 14px 12px;resize:vertical;min-height:70px}
+.tl{display:block;padding:10px 14px 0;font-size:14px;color:var(--ink2);font-weight:600}
+.seg{display:flex;background:var(--card2);padding:3px;border-radius:11px;margin:9px 14px}
+.seg button{flex:1;min-height:38px;border-radius:9px;font-weight:600;font-size:15px;color:var(--ink2);padding:2px 6px}
+.seg .on{background:var(--accent);color:var(--on)}
+.pv{padding:8px 14px;font-size:14px}.pv div{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.pv div:last-child{border:0}
+.sb .note{margin:0 4px 12px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.hidden{display:none!important}
+@media (min-width:760px){.app{padding:28px 32px 110px}body.st .app{padding-bottom:28px}.sheet{bottom:auto;top:50%;transform:translateY(-50%);border-radius:20px;max-height:88vh;animation:none}h1{font-size:34px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+<script>
+"use strict";
+const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const I={plus:ic('<path d="M12 5v14M5 12h14"/>'),back:ic('<path d="m15 18-6-6 6-6"/>'),up:ic('<path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>'),down:ic('<path d="M12 3v12M7 10l5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>'),
+gear:ic('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),find:ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),x:ic('<path d="M6 6l12 12M18 6 6 18"/>'),undo:ic('<path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),edit:ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>')};
+const KEY='flip-app-v1',BACKUP=KEY+'-vor-import';
+const FAECHER=['Italienisch','Englisch','Deutsch','Geschichte','Bio','Sozialkunde','Erdkunde','Religion','Mathe','Informatik','Darstellendes Spiel','Führerschein'];
+const IV=[1,3,7,14,30,60,120]; // Tage bis zur naechsten Wiederholung nach Stufe 1, 2, 3 ...
+const LC=['var(--line)','#d9544a','#dd9a2b','#2f9a62']; // neu, wackelt, wird, sitzt
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const empty=()=>({app:'flip',version:1,updatedAt:'',settings:{round:20,type:false},decks:[],cards:[],sync:{}});
+let db=empty();
+try{const d=JSON.parse(ls.get(KEY)||'null');if(d&&Array.isArray(d.decks))db={...empty(),...d,settings:{...empty().settings,...d.settings}}}catch(e){}
+let view={n:'home'},q='',S=null,sheet=null;
+function save(){db.updatedAt=new Date().toISOString();if(!ls.set(KEY,JSON.stringify(db)))toast('Speichern fehlgeschlagen. Speicher voll oder privates Fenster?')}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+/* Datum: immer Ortszeit, nie UTC */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const add=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n,12))};
+const diff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const stamp=s=>s?new Date(s).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'noch nie';
+const deDate=s=>new Date(s+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
+/* Lernlogik */
+const deckOf=id=>db.decks.find(d=>d.id===id),cardsOf=id=>db.cards.filter(c=>c.deck===id);
+const dirs=d=>d.typ!=='vok'?['v']:d.dir==='v'?['v']:d.dir==='r'?['r']:['v','r']; // v = Vorderseite zuerst, r = umgekehrt
+const st=(c,k)=>(c.s&&c.s[k])||{l:0,due:'',w:0};
+const items=d=>cardsOf(d.id).flatMap(c=>dirs(d).map(k=>({c:c.id,k})));
+const stOf=i=>{const c=db.cards.find(x=>x.id===i.c);return c?st(c,i.k):null};
+const isDue=s=>!s.due||s.due<=today();
+const dueItems=d=>{const L=cardsOf(d.id),o=[];L.forEach(c=>dirs(d).forEach(k=>{if(isDue(st(c,k)))o.push({c:c.id,k})}));return o};
+const lvl=s=>!s.due?0:s.l<1?1:s.l<3?2:3;
+const cardLvl=(c,d)=>Math.min(...dirs(d).map(k=>lvl(st(c,k))));
+function nextDue(l,d){let n=add(today(),l<1?1:IV[Math.min(l,IV.length)-1]);
+ if(d.exam&&d.exam>today()){const cap=add(d.exam,-1);if(n>cap&&n!==add(today(),1))n=cap>today()?cap:add(today(),1)}return n}
+function grade(it,ok){const c=db.cards.find(x=>x.id===it.c),d=deckOf(c.deck);c.s=c.s||{};const s={...st(c,it.k)};
+ if(!ok){s.l=0;s.w=(s.w||0)+1;s.due=today()}
+ else if(it.miss){s.l=0;s.due=nextDue(0,d)}
+ else if(isDue(s)){s.l++;s.due=nextDue(s.l,d)}
+ c.s[it.k]=s;save()}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(mode,deckId){
+ const ds=deckId?[deckOf(deckId)]:db.decks;let L=[];
+ ds.forEach(d=>{let a=mode==='due'?dueItems(d):items(d);if(mode==='hard')a=a.filter(i=>{const s=stOf(i);return s.w>0&&s.l<3});
+  const rank=i=>{const s=stOf(i);return s.due?0:1};
+  a=shuffle(a).sort((x,y)=>mode==='due'?rank(x)-rank(y):0);
+  const seen=new Set();a=a.filter(i=>!seen.has(i.c)&&seen.add(i.c)); // eine Karte nie in beiden Richtungen in derselben Runde
+  L.push(...a)});
+ if(!L.length){toast('Nichts zu lernen');return}
+ if(!deckId)L.sort((x,y)=>(stOf(x).due?0:1)-(stOf(y).due?0:1));
+ if(db.settings.round)L=L.slice(0,db.settings.round);
+ if(!deckId){const o=db.decks.map(d=>d.id),di=i=>o.indexOf(db.cards.find(c=>c.id===i.c).deck);L.sort((x,y)=>di(x)-di(y))}
+ S={mode,deckId,queue:L,total:L.length,done:0,first:0,shown:false,typed:null,hist:[],missed:[]};view={n:'study'};render()}
+function answer(ok){if(!S||!S.shown)return;const it=S.queue[0],c=db.cards.find(x=>x.id===it.c);
+ S.hist.push({queue:S.queue.map(x=>({...x})),done:S.done,first:S.first,missed:[...S.missed],cid:c.id,s:JSON.stringify(c.s||{})});
+ grade(it,ok);S.queue.shift();
+ if(ok){S.done++;if(!it.miss)S.first++}else{if(!it.miss)S.missed.push(it.c);S.queue.push({...it,miss:true})}
+ S.shown=false;S.typed=null;if(!S.queue.length)view={n:'done'};render()}
+function undo(){const h=S&&S.hist.pop();if(!h)return;const c=db.cards.find(x=>x.id===h.cid);if(c)c.s=JSON.parse(h.s);save();
+ Object.assign(S,{queue:h.queue,done:h.done,first:h.first,missed:h.missed,shown:true,typed:null});view={n:'study'};render()}
+/* Eingetippte Antwort: Gross/Klein, Satzzeichen und Klammern egal; Akzente zaehlen, werden aber extra gemeldet */
+const norm=s=>s.toLowerCase().normalize('NFC').replace(/[’`´]/g,"'").replace(/\([^)]*\)/g,' ').replace(/[.!?,;:"„“”…]/g,' ').replace(/\s+/g,' ').trim();
+const bare=s=>norm(s).replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function check(inp,sol){const alts=[sol,...sol.split(/[\/,;\n]/)].filter(x=>norm(x));if(!norm(inp))return{ok:false,t:'Nichts eingetippt.'};
+ if(alts.some(a=>norm(a)===norm(inp)))return{ok:true,t:'Richtig: '+inp};
+ if(alts.some(a=>bare(a)===bare(inp)))return{ok:true,t:'Fast richtig, achte auf Akzente und Umlaute. Deine Antwort: '+inp};
+ return{ok:false,t:'Deine Antwort: '+inp}}
+/* Ansichten */
+function render(){document.body.classList.toggle('st',view.n==='study');
+ if((view.n==='deck')&&!deckOf(view.id))view={n:'home'};
+ app.innerHTML=({home:vHome,deck:vDeck,study:vStudy,done:vDone}[view.n])();
+ if(view.n==='study'&&S.typing()&&!S.shown)$('#tin')?.focus({preventScroll:true})}
+function syncBar(){const y=db.sync||{},ref=[y.lastExport||'',y.syncedAt||''].sort().pop(),un=db.updatedAt&&db.updatedAt>ref&&(db.decks.length>0||ref);
+ return`<div class="sync"><div class="st">${y.lastExport?'Gesichert: '+stamp(y.lastExport):y.lastImport?'Geholt: '+stamp(y.lastImport):'Noch nie gesichert'}${un?'<span class="hot">Änderungen nicht gesichert</span>':''}</div><div class="bs"><button class="mini ${un?'warnb':''}" data-a="export">${I.up}Sichern</button><button class="mini" data-a="import">${I.down}Holen</button></div></div>`}
+function exTxt(d){if(!d.exam)return'';const n=diff(today(),d.exam);return n<0?'':n===0?'Arbeit heute':n===1?'Arbeit morgen':`Arbeit in ${n} Tagen (${deDate(d.exam)})`}
+function counts(d){const o=[0,0,0,0];cardsOf(d.id).forEach(c=>o[cardLvl(c,d)]++);return o}
+const bar=o=>{const t=o.reduce((a,b)=>a+b,0)||1;return`<div class="bar">${[3,2,1].map(i=>`<i style="width:${o[i]/t*100}%;background:${LC[i]}"></i>`).join('')}</div>`};
+const kn=n=>n+(n===1?' Karte':' Karten');
+function vHome(){
+ let h=`<header class="top"><h1>Flip</h1><button class="ib" data-a="settings" aria-label="Einstellungen">${I.gear}</button></header>${syncBar()}`;
+ if(!db.decks.length)return h+`<div class="panel empty"><p style="margin-top:0"><b>Noch kein Stapel.</b><br>Leg einen für Vokabeln oder für eine Arbeit an, zum Beispiel „Bio: Membrantransport“.</p><button class="btn" data-a="newdeck">${I.plus}Ersten Stapel anlegen</button></div>`;
+ const due=db.decks.reduce((a,d)=>a+dueItems(d).length,0);
+ h+=`<section class="hero"><div class="v">${due?due+' fällig':'Alles erledigt'}</div><div class="k">${due?'in '+db.decks.filter(d=>dueItems(d).length).length+(db.decks.filter(d=>dueItems(d).length).length===1?' Stapel':' Stapeln'):'Heute ist nichts mehr fällig.'}</div>${due?'<button class="btn" data-a="start" data-m="due">Jetzt lernen</button>':''}</section>`;
+ h+=`<label class="search">${I.find}<input id="q" type="search" placeholder="Karten suchen" aria-label="Karten suchen" value="${esc(q)}" autocomplete="off"></label><div id="res">${homeBody()}</div>`;
+ return h+`<button class="fab" data-a="newdeck">${I.plus}Stapel</button>`}
+function homeBody(){const s=q.trim().toLowerCase();
+ if(s){const L=db.cards.filter(c=>(c.f+' '+c.b+' '+(c.n||'')).toLowerCase().includes(s));return L.length?`<div class="gt">${kn(L.length)} gefunden</div><div class="list">${L.slice(0,80).map(c=>cardRow(c,deckOf(c.deck),true)).join('')}</div>`:'<div class="empty">Nichts gefunden.</div>'}
+ const g={};db.decks.forEach(d=>(g[d.fach||'Ohne Fach']=g[d.fach||'Ohne Fach']||[]).push(d));
+ return Object.keys(g).sort((a,b)=>a.localeCompare(b,'de')).map(k=>`<div class="gt">${esc(k)}</div><div class="decks">${g[k].map(d=>{const n=dueItems(d).length,o=counts(d),t=cardsOf(d.id).length,e=exTxt(d);
+  return`<button class="deck" data-a="deck" data-id="${d.id}"><span class="t"><span>${esc(d.name)}</span>${n?`<span class="due" aria-label="${n} fällig">${n}</span>`:''}</span><span class="s">${kn(t)}, ${o[3]} sitzen</span>${e?`<span class="s ex">${e}</span>`:''}${bar(o)}</button>`}).join('')}</div>`).join('')}
+function cardRow(c,d,w){return`<button class="li" data-a="card" data-id="${c.id}"><span class="lv" style="background:${LC[cardLvl(c,d)]}"></span><span class="m"><b>${esc(c.f)}</b><span class="s">${esc(c.b)}</span></span>${w?`<span class="note">${esc(d.name)}</span>`:''}</button>`}
+function vDeck(){const d=deckOf(view.id),C=cardsOf(d.id),n=dueItems(d).length,o=counts(d),hard=items(d).filter(i=>{const s=stOf(i);return s.w>0&&s.l<3}).length,e=exTxt(d);
+ let nx='';if(C.length&&!n){const m=items(d).map(i=>stOf(i).due).sort()[0];nx='Nächste Wiederholung: '+(m===add(today(),1)?'morgen':deDate(m))}
+ return`<header class="top"><button class="back" data-a="home">${I.back}Stapel</button><button class="ib" data-a="editdeck" aria-label="Stapel bearbeiten">${I.edit}</button></header>
+ <h1>${esc(d.name)}</h1><p class="note" style="margin:2px 0 14px">${esc(d.fach||'Ohne Fach')}, ${d.typ==='vok'?'Vokabeln':'Lernstoff'}${e?`, <span class="ex">${e}</span>`:''}</p>
+ ${C.length?`<div class="panel">${bar(o)}<div class="leg">${['neu','wackelt','wird','sitzt'].map((t,i)=>`<span><i style="background:${LC[i]}"></i>${o[i]} ${t}</span>`).join('')}</div></div>
+ <button class="btn" data-a="start" data-m="due" data-id="${d.id}" ${n?'':'disabled'} style="margin-bottom:10px">${n?n+' fällige lernen':'Heute nichts fällig'}</button>${nx?`<p class="note" style="text-align:center;margin:0 0 10px">${nx}</p>`:''}
+ <div class="row2"><button class="btn sec" data-a="start" data-m="all" data-id="${d.id}">Alle üben</button><button class="btn sec" data-a="start" data-m="hard" data-id="${d.id}" ${hard?'':'disabled'}>Schwierige (${hard})</button></div>`:''}
+ <div class="gt" style="display:flex;justify-content:space-between;align-items:center"><span>${kn(C.length)}</span><button class="mini" data-a="paste">Viele einfügen</button></div>
+ ${C.length?`<div class="list">${C.map(c=>cardRow(c,d)).join('')}</div>`:`<div class="panel empty">Noch keine Karten. Trag sie einzeln ein oder füge eine ganze Liste auf einmal ein.</div>`}
+ <button class="fab" data-a="newcard">${I.plus}Karte</button>`}
+const cur=()=>{const it=S.queue[0],c=db.cards.find(x=>x.id===it.c),d=deckOf(c.deck);return{it,c,d,front:it.k==='v'?c.f:c.b,back:it.k==='v'?c.b:c.f}};
+function vStudy(){S.typing=()=>db.settings.type&&S.queue.length>0&&cur().d.typ==='vok';
+ const{it,c,d,front,back}=cur(),lg=s=>s.length>90?'long':'',ty=S.typing(),v=S.typed!==null?check(S.typed,back):null;
+ const lab=d.typ==='vok'?(it.k==='v'?(d.fach||'Fremdsprache')+' → Deutsch':'Deutsch → '+(d.fach||'Fremdsprache')):d.fach||'';
+ return`<header class="top"><button class="ib" data-a="quit" aria-label="Runde beenden" style="margin-left:-8px">${I.x}</button><div class="prog"><i style="width:${S.done/S.total*100}%"></i></div><span class="note">${S.done}/${S.total}</span><button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen" ${S.hist.length?'':'disabled style="opacity:.3"'}>${I.undo}</button></header>
+ <section class="kk" ${S.shown||ty?'':'data-a="flip"'}><div class="hd"><span>${esc(lab)}</span><span>${it.miss?'nochmal':esc(d.name)}</span></div><div class="q ${lg(front)}">${esc(front)}</div>
+ ${S.shown?`<div class="a ${lg(back)}">${esc(back)}</div>${v?`<div class="verd ${v.ok?'ok':'no'}">${esc(v.t)}</div>`:''}${c.n?`<div class="n">${esc(c.n)}</div>`:''}`:''}<div class="rules"></div></section>
+ ${S.shown?`<div class="row2"><button class="btn no ${v&&!v.ok?'pick':''}" data-a="no">Nicht gewusst</button><button class="btn yes ${v&&v.ok?'pick':''}" data-a="yes">Gewusst</button></div>`
+ :ty?`<form id="tf"><input class="tin" id="tin" placeholder="Antwort eintippen" aria-label="Antwort eintippen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn">Prüfen</button></form>`
+ :`<button class="btn" data-a="flip">Antwort zeigen</button>`}`}
+function vDone(){const ds=S.deckId?[deckOf(S.deckId)]:db.decks,left=ds.filter(Boolean).reduce((a,d)=>a+dueItems(d).length,0),M=S.missed.map(id=>db.cards.find(c=>c.id===id)).filter(Boolean);
+ return`<header class="top"><h1>Runde fertig</h1><button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen">${I.undo}</button></header><section class="hero" style="margin-top:12px"><div class="v">${S.first} von ${S.total}</div><div class="k" style="margin:0">beim ersten Versuch richtig</div></section>
+ ${left&&S.mode==='due'?`<button class="btn" data-a="start" data-m="due" data-id="${S.deckId||''}" style="margin-bottom:10px">Weiter, noch ${left} fällig</button>`:''}<button class="btn sec" data-a="quit">Fertig</button>
+ ${M.length?`<div class="gt">Nochmal anschauen</div><div class="list">${M.map(c=>cardRow(c,deckOf(c.deck))).join('')}</div>`:''}`}
+/* Sheets */
+function open(title,body,onSave,cancel='Abbrechen'){close();const w=document.createElement('div');
+ w.innerHTML=`<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh"><button data-a="close">${cancel}</button><h2>${title}</h2>${onSave?'<button data-a="save">Speichern</button>':'<span></span>'}</div><div class="sb">${body}</div></div>`;
+ document.body.append(w);document.body.style.overflow='hidden';sheet={w,onSave,q:s=>w.querySelector(s)};
+ w.firstChild.onclick=()=>{if(!sheet.dirty)close()};w.addEventListener('input',()=>{if(sheet&&onSave)sheet.dirty=true});return w}
+function close(){if(sheet){const r=sheet.res;sheet.w.remove();sheet=null;document.body.style.overflow='';if(r)r(false)}}
+const val=s=>sheet.q(s).value.trim();
+function ask(t,x,ok,danger){return new Promise(r=>{open(t,`<p style="margin:4px 4px 18px">${x}</p><button class="btn ${danger?'danger':''}" data-a="askok">${ok}</button><button class="btn sec" data-a="close">Abbrechen</button>`,null,'');sheet.res=r})}
+function deckForm(id){const d=id?deckOf(id):{typ:'vok',dir:'b',name:'',fach:'',exam:''};let typ=d.typ,dir=d.dir||'b';
+ const fs=[...new Set([...db.decks.map(x=>x.fach).filter(Boolean),...FAECHER])];
+ const w=open(id?'Stapel bearbeiten':'Neuer Stapel',`<div class="grp"><div class="seg" id="typ"><button data-v="vok">Vokabeln</button><button data-v="stoff">Lernstoff</button></div>
+ <div class="f"><label for="d-n">Name</label><input id="d-n" maxlength="60" placeholder="z. B. Lektion 4" value="${esc(d.name)}"></div><div class="f"><label for="d-f">Fach</label><input id="d-f" list="fl" maxlength="30" placeholder="z. B. Italienisch" value="${esc(d.fach)}"><datalist id="fl">${fs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+ <div class="f"><label for="d-e">Arbeit am</label><input id="d-e" type="date" value="${esc(d.exam)}">${d.exam?'<button class="mini" id="d-x">Weg</button>':''}</div></div>
+ <p class="note">Mit Datum kommt jede Karte spätestens am Tag vor der Arbeit nochmal dran. Das Datum ist freiwillig.</p>
+ <div id="dw"><div class="gt">Abfragen</div><div class="grp"><div class="seg" id="dir"><button data-v="b">Beide</button><button data-v="r">Aus Deutsch</button><button data-v="v">Ins Deutsche</button></div></div></div>
+ ${id?`<button class="btn sec" data-a="resetdeck">Lernstand zurücksetzen</button><button class="btn danger" data-a="deldeck">Stapel löschen</button>`:''}`,()=>{
+  const n=val('#d-n');if(!n){toast('Gib dem Stapel einen Namen');return false}const x={name:n,fach:val('#d-f'),exam:sheet.q('#d-e').value,typ,dir};
+  if(id)Object.assign(d,x);else{const nd={id:uid(),...x};db.decks.push(nd);view={n:'deck',id:nd.id};scrollTo(0,0)}save()});
+ const paint=()=>{w.querySelectorAll('#typ button').forEach(b=>b.classList.toggle('on',b.dataset.v===typ));w.querySelectorAll('#dir button').forEach(b=>b.classList.toggle('on',b.dataset.v===dir));w.querySelector('#dw').classList.toggle('hidden',typ!=='vok')};
+ w.querySelector('#typ').onclick=e=>{if(e.target.dataset.v){typ=e.target.dataset.v;sheet.dirty=true;paint()}};w.querySelector('#dir').onclick=e=>{if(e.target.dataset.v){dir=e.target.dataset.v;sheet.dirty=true;paint()}};
+ const x=w.querySelector('#d-x');if(x)x.onclick=()=>{w.querySelector('#d-e').value='';sheet.dirty=true;x.remove()};paint()}
+const labs=d=>d.typ==='vok'?[d.fach||'Fremdsprache','Deutsch','Beispielsatz oder Merkhilfe']:['Frage oder Begriff','Antwort','Merkhilfe'];
+function cardForm(deckId,id){const d=deckOf(deckId),c=id?db.cards.find(x=>x.id===id):{f:'',b:'',n:''},L=labs(d);
+ const w=open(id?'Karte bearbeiten':'Neue Karte',`<div class="grp"><label class="tl" for="c-f">${esc(L[0])}</label><textarea id="c-f" rows="2" ${d.typ==='vok'?'autocapitalize="off"':''}>${esc(c.f)}</textarea></div><div class="grp"><label class="tl" for="c-b">${esc(L[1])}</label><textarea id="c-b" rows="3" ${d.typ==='vok'?'autocapitalize="off"':''}>${esc(c.b)}</textarea></div><div class="grp"><label class="tl" for="c-n">${L[2]} (freiwillig)</label><textarea id="c-n" rows="2">${esc(c.n||'')}</textarea></div>
+ ${id?`<button class="btn danger" data-a="delcard" data-id="${id}">Karte löschen</button>`:`<button class="btn" data-a="savemore">Speichern und nächste Karte</button>`}`,()=>{
+  const f=val('#c-f'),b=val('#c-b'),n=val('#c-n');if(!f||!b){toast('Beide Seiten ausfüllen');return false}
+  if(id)Object.assign(c,{f,b,n});else db.cards.push({id:uid(),deck:deckId,f,b,n,s:{}});save()});
+ if(!id)w.querySelector('#c-f').focus()}
+function parse(t){return t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const sep=l.includes('\t')?'\t':l.includes('|')?'|':l.includes(';')?';':/\s[=–]\s/.test(l)?/\s[=–]\s/:null;
+ const p=sep?l.split(sep).map(x=>x.trim().replace(/\\n/g,'\n')):[l];return{f:p[0],b:p[1]||'',n:p.slice(2).filter(Boolean).join(', '),ok:!!(p[0]&&p[1]),l}})}
+function pasteForm(d){const L=labs(d);let swap=false;
+ const w=open('Viele einfügen',`<p class="note">Eine Karte pro Zeile: <b>${esc(L[0])} | ${esc(L[1])} | Merkhilfe</b>. Statt | gehen auch Tab, Semikolon oder =.</p><div class="grp"><textarea id="p-t" rows="7" aria-label="Kartenliste" style="padding-top:12px" placeholder="${d.typ==='vok'?'il libro | das Buch\nla casa | das Haus':'Was ist Osmose? | Diffusion von Wasser durch eine semipermeable Membran'}"></textarea></div>
+ <div class="grp"><div class="f"><label for="p-s">Seiten tauschen</label><input type="checkbox" id="p-s"></div></div><div class="grp pv hidden" id="p-v"></div><button class="btn sec" data-a="prompt">Anleitung für Claude kopieren</button><p class="note">Schick die Anleitung mit einem Foto deiner Vokabelliste oder deines Hefts in einen Chat und füge die Antwort hier ein.</p>`,()=>{
+  const R=rows();const ok=R.filter(r=>r.ok&&!r.dup);if(!ok.length){toast('Keine neuen gültigen Zeilen');return false}ok.forEach(r=>db.cards.push({id:uid(),deck:d.id,f:r.f,b:r.b,n:r.n,s:{}}));save();toast(kn(ok.length)+' hinzugefügt')});
+ const rows=()=>{const have=new Set(cardsOf(d.id).map(c=>norm(c.f)+'|'+norm(c.b)));return parse(w.querySelector('#p-t').value).map(r=>{if(swap&&r.ok)[r.f,r.b]=[r.b,r.f];const k=norm(r.f)+'|'+norm(r.b);r.dup=r.ok&&have.has(k);have.add(k);return r})};
+ w.addEventListener('input',()=>{swap=w.querySelector('#p-s').checked;const R=rows(),bad=R.filter(r=>!r.ok),v=w.querySelector('#p-v');v.classList.toggle('hidden',!R.length);
+  v.innerHTML=`<div><b>${kn(R.filter(r=>r.ok&&!r.dup).length)} erkannt</b>${R.some(r=>r.dup)?', '+R.filter(r=>r.dup).length+' doppelt':''}</div>`+bad.map(r=>`<div style="color:var(--red)">Rückseite fehlt: ${esc(r.l)}</div>`).join('')+R.filter(r=>r.ok).slice(0,8).map(r=>`<div>${esc(r.f)}<br><span class="note">${esc(r.b)}</span></div>`).join('')});
+ w.querySelector('#p-t').focus()}
+const promptTxt=d=>{const L=labs(d);return`Erstelle Karteikarten aus dem Material, das ich mitschicke${d.fach?' (Fach: '+d.fach+')':''}. Antworte nur mit einem Codeblock, eine Karte pro Zeile, in diesem Format:\n${L[0]} | ${L[1]} | ${L[2]}\nDas dritte Feld darf fehlen. Kein | innerhalb der Felder. Zeilenumbrüche in einer Antwort als \\n schreiben. ${d.typ==='vok'?'Nomen immer mit Artikel. ':'Eine Sache pro Karte, kurze Antworten. '}Nimm nur Inhalte aus dem Material und frag nach, wenn etwas unleserlich ist.`};
+function settings(){const s=db.settings,y=db.sync||{};
+ const w=open('Einstellungen',`<div class="gt">Karten pro Runde</div><div class="grp"><div class="seg" id="rs">${[10,20,30,0].map(n=>`<button data-v="${n}" class="${s.round===n?'on':''}">${n||'Alle'}</button>`).join('')}</div></div>
+ <div class="grp"><div class="f"><label for="ty">Vokabeln eintippen</label><input id="ty" type="checkbox" ${s.type?'checked':''}></div></div>
+ <div class="gt">So wird wiederholt</div><p class="note">Gewusst: Die Karte kommt nach 1, 3, 7, 14, 30, 60 und dann 120 Tagen wieder. Nicht gewusst: Sie kommt in derselben Runde nochmal und am nächsten Tag wieder. „Sitzt“ heißt: an 3 verschiedenen Tagen hintereinander auf Anhieb gewusst.</p>
+ <div class="gt">Daten</div><p class="note">Zuletzt gesichert: ${stamp(y.lastExport)}<br>Zuletzt geholt: ${stamp(y.lastImport)}<br>Deine Karten liegen nur auf diesem Gerät. Beim Gerätewechsel vorher Holen, nachher Sichern.</p>
+ ${ls.get(BACKUP)?'<button class="btn sec" data-a="unimport">Stand vor dem letzten Holen zurück</button>':''}<button class="btn danger" data-a="wipe">Alle Daten hier löschen</button>`,null,'Fertig');
+ w.querySelector('#rs').onclick=e=>{if(e.target.dataset.v){s.round=+e.target.dataset.v;save();w.querySelectorAll('#rs button').forEach(b=>b.classList.toggle('on',b===e.target))}};w.querySelector('#ty').onchange=e=>{s.type=e.target.checked;save()}}
+/* Sichern und Holen */
+const dev=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/Mac/.test(u)?'Mac':'Gerät'};
+async function doExport(){const at=db.updatedAt,out={...db,exportedAt:new Date().toISOString(),exportedFrom:dev()};delete out.sync;const js=JSON.stringify(out),name='Flip-Daten.json';
+ const ok=()=>{db.sync={...db.sync,lastExport:new Date().toISOString()};ls.set(KEY,JSON.stringify(db));render();toast('Gesichert')};
+ if(dev()!=='Mac'&&dev()!=='Gerät'){try{const f=new File([js],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});ok();return}}catch(e){if(e&&e.name==='AbortError')return}}
+ const u=URL.createObjectURL(new Blob([js],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok()}
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){toast('Die Datei ist nicht lesbar');return}
+ if(!d||d.app!=='flip'||!Array.isArray(d.decks)||!Array.isArray(d.cards)){toast('Das ist keine Flip-Datei');return}
+ if(db.decks.length){const y=db.sync||{},ref=[y.lastExport||'',y.syncedAt||''].sort().pop(),un=db.updatedAt>ref;
+  if(!await ask('Daten holen?',`Datei vom <b>${stamp(d.exportedAt||d.updatedAt)}</b>${d.exportedFrom?' ('+esc(d.exportedFrom)+')':''} mit ${kn(d.cards.length)}. Sie ersetzt alles auf diesem Gerät.${un?'<br><br><b style="color:var(--red)">Achtung:</b> Hier gibt es Änderungen, die noch nicht gesichert sind. Die gehen dabei verloren.':''}`,'Holen und ersetzen',un))return;ls.set(BACKUP,JSON.stringify(db))}
+ const up=d.updatedAt||new Date().toISOString();delete d.exportedAt;delete d.exportedFrom;const ids=new Set(d.decks.map(x=>x.id));
+ db={...empty(),...d,cards:d.cards.filter(c=>ids.has(c.deck)),settings:{...empty().settings,...d.settings},updatedAt:up,sync:{lastImport:new Date().toISOString(),syncedAt:up}};
+ if(!ls.set(KEY,JSON.stringify(db)))toast('Speichern fehlgeschlagen');S=null;view={n:'home'};render();toast('Geholt')};
+/* Ereignisse */
+const done=()=>{close();render()};
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#res').innerHTML=homeBody()}});
+document.addEventListener('submit',e=>{if(e.target.id==='tf'){e.preventDefault();S.typed=$('#tin').value.trim();S.shown=true;render()}});
+document.addEventListener('keydown',e=>{if(sheet){if(e.key==='Escape'&&!sheet.dirty)close();return}if(view.n!=='study'||e.metaKey||e.ctrlKey||e.target.id==='tin')return;
+ if(!S.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();S.shown=true;render()}else if(S.shown&&(e.key==='1'||e.key==='ArrowLeft')){e.preventDefault();answer(false)}else if(S.shown&&(e.key==='2'||e.key==='ArrowRight')){e.preventDefault();answer(true)}else if(e.key==='Escape')act('quit',{})});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&!t.disabled)act(t.dataset.a,t.dataset)});
+async function act(a,x){switch(a){
+ case'home':view={n:'home'};render();scrollTo(0,0);break;
+ case'deck':view={n:'deck',id:x.id};render();scrollTo(0,0);break;
+ case'newdeck':deckForm();break;case'editdeck':deckForm(view.id);break;
+ case'newcard':cardForm(view.id);break;
+ case'card':{const c=db.cards.find(c=>c.id===x.id);if(c)cardForm(c.deck,c.id);break}
+ case'paste':pasteForm(deckOf(view.id));break;
+ case'prompt':try{await navigator.clipboard.writeText(promptTxt(deckOf(view.id)));toast('Kopiert')}catch(e){toast('Kopieren hat nicht geklappt')}break;
+ case'close':close();break;
+ case'save':if(sheet.onSave()!==false)done();break;
+ case'savemore':if(sheet.onSave()!==false){done();cardForm(view.id);toast('Karte gespeichert')}break;
+ case'askok':{const r=sheet.res;sheet.res=null;close();r(true);break}
+ case'delcard':if(await ask('Karte löschen?','Das lässt sich nicht rückgängig machen.','Löschen',true)){db.cards=db.cards.filter(c=>c.id!==x.id);save();render()}break;
+ case'deldeck':{const d=deckOf(view.id);if(await ask('Stapel löschen?',`„${esc(d.name)}“ mit ${kn(cardsOf(d.id).length)} wird gelöscht. Das lässt sich nicht rückgängig machen.`,'Löschen',true)){db.cards=db.cards.filter(c=>c.deck!==d.id);db.decks=db.decks.filter(y=>y!==d);save();view={n:'home'};render()}break}
+ case'resetdeck':{const id=view.id;if(await ask('Lernstand zurücksetzen?','Alle Karten in diesem Stapel gelten wieder als neu. Die Karten selbst bleiben.','Zurücksetzen',true)){cardsOf(id).forEach(c=>c.s={});save();render()}break}
+ case'start':start(x.m,x.id||'');break;
+ case'flip':S.shown=true;render();break;case'yes':answer(true);break;case'no':answer(false);break;case'undo':undo();break;
+ case'quit':view=S&&S.deckId&&deckOf(S.deckId)?{n:'deck',id:S.deckId}:{n:'home'};S=null;render();scrollTo(0,0);break;
+ case'settings':settings();break;case'export':doExport();break;case'import':$('#fileIn').value='';$('#fileIn').click();break;
+ case'unimport':if(await ask('Stand zurückholen?','Der Stand von direkt vor dem letzten Holen ersetzt den jetzigen.','Zurückholen')){try{db=JSON.parse(ls.get(BACKUP));ls.del(BACKUP);save();view={n:'home'};render()}catch(e){toast('Kein Stand gefunden')}}break;
+ case'wipe':if(await ask('Alles löschen?','Alle Stapel und Karten auf diesem Gerät werden gelöscht. Sichere vorher, wenn du sie behalten willst.','Alles löschen',true)){ls.del(KEY);ls.del(BACKUP);db=empty();view={n:'home'};render()}break}}
+/* Nach Mitternacht oder Wiederoeffnen Faelligkeiten neu zeigen */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sheet&&(view.n==='home'||view.n==='deck')&&document.activeElement?.id!=='q')render()});
+render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
