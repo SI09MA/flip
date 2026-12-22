@@ -1,4 +1,4 @@
-const PRE='flip-',CACHE=PRE+'v1';
+const PRE='flip-',CACHE=PRE+'v2';
 const FILES=['./','index.html','manifest.json','icon-f-180.png','icon-f-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r)})))));self.skipWaiting()});
 // Nur eigene alte Caches loeschen: alle Apps unter si09ma.github.io teilen sich den Cache-Speicher
