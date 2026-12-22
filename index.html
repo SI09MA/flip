@@ -98,6 +98,13 @@ body.st{overflow:hidden}
 .ways button:active{background:var(--line)}.ways .on{background:var(--card);box-shadow:var(--shadow)}
 .verd{margin:0 18px 16px;padding:10px 12px;border-radius:12px;font-weight:600;overflow-wrap:anywhere}
 .verd.ok{background:var(--green-soft);color:var(--green)}.verd.no{background:var(--red-soft);color:var(--red)}
+.kk{touch-action:manipulation}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;color:var(--ink3);pointer-events:none}
+.verd.me{background:var(--card2);color:var(--ink);font-weight:400;white-space:pre-wrap;text-align:left}
+.pct{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.pct b{font-size:26px;font-weight:750;letter-spacing:-.02em}
+.pl{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.pl:last-child{border:0}.pl span{flex:1;min-width:0}.pl b{font-weight:600}.pl.t b{color:var(--amber)}
+.stp{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.stp:last-child{border:0}.stp>b{flex:none;width:26px;height:26px;border-radius:13px;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:14px}.stp>div{flex:1;min-width:0}.stp .mini{margin:8px 6px 0 0;text-decoration:none}
+textarea.tin{min-height:50px;max-height:130px;resize:none}
 .tin{width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;margin-bottom:10px}
 /* Sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,14,25,.42);z-index:50}
@@ -185,28 +192,36 @@ function grade(it,ok){const c=db.cards.find(x=>x.id===it.c),d=deckOf(c.deck);c.s
  else if(isDue(s)){s.l++;s.due=nextDue(s.l,d)}
  c.s[it.k]=s;save()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const TESTN=10;
+const score=d=>{const L=items(d);return L.length?Math.round(L.reduce((a,i)=>a+Math.min(3,stOf(i).l),0)/L.length/3*100):0};
+const testDays=d=>d.exam?[7,3,1].map(n=>add(d.exam,-n)).filter(x=>x>=today()):[];
+const testToday=d=>(d.tests||[]).some(t=>t.d===today());
+/* Vorschau: wie viele Karten an welchem Tag, wenn alles gewusst wird */
+function plan(d){const T=today(),end=d.exam&&d.exam>T?add(d.exam,-1):add(T,14),o={};
+ items(d).forEach(i=>{const s=stOf(i);let l=s.l,x=!s.due||s.due<T?T:s.due,g=0;while(x<=end&&g++<40){o[x]=(o[x]||0)+1;l++;let n=add(x,IV[Math.min(l,IV.length)-1]);if(d.exam&&d.exam>T&&n>end&&x<end)n=end;x=n}});
+ testDays(d).forEach(x=>o[x]=o[x]||0);return Object.keys(o).sort().map(x=>({d:x,n:o[x],t:testDays(d).includes(x)}))}
 function start(mode,deckId){
  const ds=deckId?[deckOf(deckId)]:db.decks;let L=[];
  ds.forEach(d=>{let a=mode==='due'?dueItems(d):items(d);if(mode==='hard')a=a.filter(i=>{const s=stOf(i);return s.w>0&&s.l<3});
   const rank=i=>{const s=stOf(i);return s.due?0:1};
-  a=shuffle(a).sort((x,y)=>mode==='due'?rank(x)-rank(y):0);
+  a=(d.mix===false&&mode!=='test'?a:shuffle(a)).sort((x,y)=>mode==='due'?rank(x)-rank(y):0);
   const seen=new Set();a=a.filter(i=>!seen.has(i.c)&&seen.add(i.c)); // eine Karte nie in beiden Richtungen in derselben Runde
   L.push(...a)});
  if(!L.length){toast('Nichts zu lernen');return}
  if(!deckId)L.sort((x,y)=>(stOf(x).due?0:1)-(stOf(y).due?0:1));
- if(db.settings.round)L=L.slice(0,db.settings.round);
+ if(mode==='test')L=L.slice(0,TESTN);else if(db.settings.round)L=L.slice(0,db.settings.round);
  if(!deckId){const o=db.decks.map(d=>d.id),di=i=>o.indexOf(db.cards.find(c=>c.id===i.c).deck);L.sort((x,y)=>di(x)-di(y))}
  S={mode,deckId,queue:L,total:L.length,done:0,first:0,shown:false,typed:null,hist:[],missed:[]};view={n:'study'};render()}
-function answer(ok){if(!S||!S.shown)return;const it=S.queue[0],c=db.cards.find(x=>x.id===it.c);
+function answer(ok){if(!S||!S.shown||(ok==='again'&&S.mode==='test'))return;const it=S.queue[0],c=db.cards.find(x=>x.id===it.c);
  S.hist.push({queue:S.queue.map(x=>({...x})),done:S.done,first:S.first,missed:[...S.missed],cid:c.id,s:JSON.stringify(c.s||{})});
  if(ok!=='again')grade(it,ok);S.queue.shift();
- if(ok==='again')S.queue.push({...it,again:true});else if(ok){S.done++;if(!it.miss&&!it.again)S.first++}else{if(!it.miss)S.missed.push(it.c);S.queue.push({...it,miss:true})}
- S.shown=false;S.typed=null;if(!S.queue.length)view={n:'done'};render()}
-function undo(){const h=S&&S.hist.pop();if(!h)return;const c=db.cards.find(x=>x.id===h.cid);if(c)c.s=JSON.parse(h.s);save();
+ if(ok==='again')S.queue.push({...it,again:true});else if(ok){S.done++;if(!it.miss&&!it.again)S.first++}else{if(!it.miss)S.missed.push(it.c);if(S.mode==='test')S.done++;else S.queue.push({...it,miss:true})}
+ S.shown=false;S.typed=null;if(!S.queue.length){view={n:'done'};if(S.mode==='test'){const d=deckOf(S.deckId);(d.tests=d.tests||[]).push(S.res={d:today(),ok:S.first,n:S.total});save()}}render()}
+function undo(){const h=S&&S.hist.pop();if(!h)return;const c=db.cards.find(x=>x.id===h.cid);if(c)c.s=JSON.parse(h.s);if(S.res){const d=deckOf(S.deckId);d.tests=d.tests.filter(t=>t!==S.res);S.res=null}save();
  Object.assign(S,{queue:h.queue,done:h.done,first:h.first,missed:h.missed,shown:true,typed:null});view={n:'study'};render()}
 /* Wischen: rechts gewusst, links nicht gewusst, hoch wiederholen */
 function swipe(el){if(el.scrollHeight>el.clientHeight+2)el.classList.add('scr');const scr=el.classList.contains('scr');let id=null,x0,y0,t0,dx=0,dy=0;
- const dir=()=>{const ax=Math.abs(dx),up=-dy;return up>ax&&up>0?'u':dx>0?'r':dx<0?'x':''},amt=k=>k==='u'?-dy:Math.abs(dx);
+ const dir=()=>{const ax=Math.abs(dx),up=-dy;return up>ax&&up>0?(S&&S.mode==='test'?'':'u'):dx>0?'r':dx<0?'x':''},amt=k=>k==='u'?-dy:Math.abs(dx);
  const paint=()=>{const k=dir();el.style.transform=`translate(${dx}px,${Math.min(dy,20)}px) rotate(${dx/22}deg)`;el.querySelectorAll('.stamp').forEach(s=>s.style.opacity=s.classList.contains(k)?Math.min(1,amt(k)/80):0)};
  const back=()=>{dx=dy=0;el.style.transition='transform .2s';paint()};
  el.addEventListener('pointerdown',e=>{if(id!==null||e.button||(scr&&e.pointerType==='mouse'&&e.offsetX>el.clientWidth))return;id=e.pointerId;x0=e.clientX;y0=e.clientY;t0=e.timeStamp;dx=dy=0;el.style.transition='none';try{el.setPointerCapture(id)}catch(x){}});
@@ -228,7 +243,11 @@ function render(){document.body.classList.toggle('st',view.n==='study');
  if((view.n==='deck')&&!deckOf(view.id))view={n:'home'};
  app.innerHTML=({home:vHome,deck:vDeck,study:vStudy,done:vDone}[view.n])();
  if(view.n==='study'&&S.shown)swipe($('.kk'));
- if(view.n==='study'&&S.typing()&&!S.shown)$('#tin')?.focus({preventScroll:true})}
+ if(view.n==='study'&&!S.shown){if(S.typing())$('#tin').focus({preventScroll:true});let last=0;$('.kk').addEventListener('click',e=>{if(e.timeStamp-last<400)reveal();else last=e.timeStamp})}fit()}
+function reveal(){const t=$('#tin')?.value.trim();S.typed=t||null;S.shown=true;render()}
+/* Bei offener Tastatur bleibt die Karte sichtbar */
+function fit(){const v=window.visualViewport;app.style.height=view.n==='study'&&v&&v.scale===1&&innerHeight-v.height>80?v.height+'px':'';if(app.style.height)scrollTo(0,0)}
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 function syncBar(){const y=db.sync||{},ref=[y.lastExport||'',y.syncedAt||''].sort().pop(),un=db.updatedAt&&db.updatedAt>ref&&(db.decks.length>0||ref);
  return`<div class="sync"><div class="st">${y.lastExport?'Gesichert: '+stamp(y.lastExport):y.lastImport?'Geholt: '+stamp(y.lastImport):'Noch nie gesichert'}${un?'<span class="hot">Änderungen nicht gesichert</span>':''}</div><div class="bs"><button class="mini ${un?'warnb':''}" data-a="export">${I.up}Sichern</button><button class="mini" data-a="import">${I.down}Holen</button></div></div>`}
 function exTxt(d){if(!d.exam)return'';const n=diff(today(),d.exam);return n<0?'':n===0?'Arbeit heute':n===1?'Arbeit morgen':`Arbeit in ${n} Tagen (${deDate(d.exam)})`}
@@ -246,31 +265,32 @@ function homeBody(){const s=q.trim().toLowerCase();
  if(s){const L=db.cards.filter(c=>(c.f+' '+c.b+' '+(c.n||'')).toLowerCase().includes(s));return L.length?`<div class="gt">${kn(L.length)} gefunden</div><div class="list">${L.slice(0,80).map(c=>cardRow(c,deckOf(c.deck),true)).join('')}</div>`:'<div class="empty">Nichts gefunden.</div>'}
  const g={};db.decks.forEach(d=>(g[d.fach||'Ohne Fach']=g[d.fach||'Ohne Fach']||[]).push(d));
  return Object.keys(g).sort((a,b)=>a.localeCompare(b,'de')).map(k=>`<div class="gt">${esc(k)}</div><div class="decks">${g[k].map(d=>{const n=dueItems(d).length,o=counts(d),t=cardsOf(d.id).length,e=exTxt(d);
-  return`<button class="deck" data-a="deck" data-id="${d.id}"><span class="t"><span>${esc(d.name)}</span>${n?`<span class="due" aria-label="${n} fällig">${n}</span>`:''}</span><span class="s">${kn(t)}, ${o[3]} sitzen</span>${e?`<span class="s ex">${e}</span>`:''}${bar(o)}</button>`}).join('')}</div>`).join('')}
+  return`<button class="deck" data-a="deck" data-id="${d.id}"><span class="t"><span>${esc(d.name)}</span>${n?`<span class="due" aria-label="${n} fällig">${n}</span>`:''}</span><span class="s">${kn(t)}, Lernstand ${score(d)} %</span>${e?`<span class="s ex">${e}</span>`:''}${bar(o)}</button>`}).join('')}</div>`).join('')}
 function cardRow(c,d,w){return`<button class="li" data-a="card" data-id="${c.id}"><span class="lv" style="background:${LC[cardLvl(c,d)]}"></span><span class="m"><b>${esc(c.f)}</b><span class="s">${esc(c.b)}</span></span>${w?`<span class="note">${esc(d.name)}</span>`:''}</button>`}
 function vDeck(){const d=deckOf(view.id),C=cardsOf(d.id),n=dueItems(d).length,o=counts(d),hard=items(d).filter(i=>{const s=stOf(i);return s.w>0&&s.l<3}).length,e=exTxt(d);
  let nx='';if(C.length&&!n){const m=items(d).map(i=>stOf(i).due).sort()[0];nx='Nächste Wiederholung: '+(m===add(today(),1)?'morgen':deDate(m))}
  return`<header class="top"><button class="back" data-a="home">${I.back}Stapel</button><button class="ib" data-a="editdeck" aria-label="Stapel bearbeiten">${I.edit}</button></header>
  <h1>${esc(d.name)}</h1><p class="note" style="margin:2px 0 14px">${esc(d.fach||'Ohne Fach')}, ${d.typ==='vok'?'Vokabeln':'Lernstoff'}${e?`, <span class="ex">${e}</span>`:''}</p>
- ${C.length?`<div class="panel">${bar(o)}<div class="leg">${['neu','wackelt','wird','sitzt'].map((t,i)=>`<span><i style="background:${LC[i]}"></i>${o[i]} ${t}</span>`).join('')}</div></div>
+ ${C.length?`<div class="panel"><div class="pct"><span>Lernstand</span><b>${score(d)} %</b></div>${bar(o)}<div class="leg">${['neu','wackelt','wird','sitzt'].map((t,i)=>`<span><i style="background:${LC[i]}"></i>${o[i]} ${t}</span>`).join('')}</div></div>
  <button class="btn" data-a="start" data-m="due" data-id="${d.id}" ${n?'':'disabled'} style="margin-bottom:10px">${n?n+' fällige lernen':'Heute nichts fällig'}</button>${nx?`<p class="note" style="text-align:center;margin:0 0 10px">${nx}</p>`:''}
- <div class="row2"><button class="btn sec" data-a="start" data-m="all" data-id="${d.id}">Alle üben</button><button class="btn sec" data-a="start" data-m="hard" data-id="${d.id}" ${hard?'':'disabled'}>Schwierige (${hard})</button></div>`:''}
- <div class="gt" style="display:flex;justify-content:space-between;align-items:center"><span>${kn(C.length)}</span><button class="mini" data-a="paste">Viele einfügen</button></div>
- ${C.length?`<div class="list">${C.map(c=>cardRow(c,d)).join('')}</div>`:`<div class="panel empty">Noch keine Karten. Trag sie einzeln ein oder füge eine ganze Liste auf einmal ein.</div>`}
+ <div class="row2"><button class="btn sec" data-a="start" data-m="all" data-id="${d.id}">Alle üben</button><button class="btn sec" data-a="start" data-m="hard" data-id="${d.id}" ${hard?'':'disabled'}>Schwierige (${hard})</button><button class="btn sec" data-a="test">Test</button><button class="btn sec" data-a="plan">Plan</button></div>
+ ${testDays(d)[0]===today()&&!testToday(d)?'<p class="note ex" style="text-align:center;margin:10px 0 0">Heute ist ein Test geplant.</p>':''}
+ <div class="grp" style="margin:12px 0 0;box-shadow:var(--shadow)"><div class="f"><label for="mix">Karten mischen</label><span class="tg"><input id="mix" type="checkbox" role="switch" ${d.mix===false?'':'checked'}><i></i></span></div></div>`:''}
+ <div class="gt" style="display:flex;justify-content:space-between;align-items:center"><span>${kn(C.length)}</span><span style="display:flex;gap:6px"><button class="mini" data-a="photo">Aus Fotos</button><button class="mini" data-a="paste">Liste</button></span></div>
+ ${C.length?`<div class="list">${C.map(c=>cardRow(c,d)).join('')}</div>`:`<div class="panel empty">Noch keine Karten. Trag sie einzeln ein, füge eine Liste ein oder lass sie aus Fotos erstellen.</div>`}
  <button class="fab" data-a="newcard">${I.plus}Karte</button>`}
 const cur=()=>{const it=S.queue[0],c=db.cards.find(x=>x.id===it.c),d=deckOf(c.deck);return{it,c,d,front:it.k==='v'?c.f:c.b,back:it.k==='v'?c.b:c.f}};
 function vStudy(){S.typing=()=>db.settings.type&&S.queue.length>0&&cur().d.typ==='vok';
- const{it,c,d,front,back}=cur(),lg=s=>s.length>90?'long':'',ty=S.typing(),v=S.typed!==null?check(S.typed,back):null;
+ const{it,c,d,front,back}=cur(),lg=s=>s.length>90?'long':'',vk=d.typ==='vok',v=S.typed!==null&&vk?check(S.typed,back):null;
  const lab=d.typ==='vok'?(it.k==='v'?(d.fach||'Fremdsprache')+' → Deutsch':'Deutsch → '+(d.fach||'Fremdsprache')):d.fach||'';
  return`<header class="top"><button class="ib" data-a="quit" aria-label="Runde beenden" style="margin-left:-8px">${I.x}</button><div class="prog"><i style="width:${S.done/S.total*100}%"></i></div><span class="note">${S.done}/${S.total}</span><button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen" ${S.hist.length?'':'disabled style="opacity:.3"'}>${I.undo}</button></header>
- <section class="kk ${S.shown?'sw':''}" ${S.shown||ty?'':'data-a="flip"'}><div class="hd"><span>${esc(lab)}</span><span>${it.miss||it.again?'nochmal':esc(d.name)}</span></div><div class="mid ${front.length>90||back.length>90?'l':''}"><div class="q ${lg(front)}">${esc(front)}</div>
- ${S.shown?`<div class="a ${lg(back)}">${esc(back)}</div>${v?`<div class="verd ${v.ok?'ok':'no'}">${esc(v.t)}</div>`:''}${c.n?`<div class="n">${esc(c.n)}</div>`:''}`:''}</div>${S.shown?'<span class="stamp r">Gewusst</span><span class="stamp x">Nicht gewusst</span><span class="stamp u">Wiederholen</span>':''}</section>
- ${S.shown?`<div class="ways"><button class="x ${v&&!v.ok?'on':''}" data-a="no">${I.aL}Nicht gewusst</button><button class="u" data-a="again">${I.aU}Wiederholen</button><button class="r ${v&&v.ok?'on':''}" data-a="yes">${I.aR}Gewusst</button></div>`
- :ty?`<form id="tf"><input class="tin" id="tin" placeholder="Antwort eintippen" aria-label="Antwort eintippen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn">Prüfen</button></form>`
- :`<button class="btn" data-a="flip">Antwort zeigen</button>`}`}
-function vDone(){const ds=S.deckId?[deckOf(S.deckId)]:db.decks,left=ds.filter(Boolean).reduce((a,d)=>a+dueItems(d).length,0),M=S.missed.map(id=>db.cards.find(c=>c.id===id)).filter(Boolean);
- return`<header class="top"><h1>Runde fertig</h1><button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen">${I.undo}</button></header><section class="hero" style="margin-top:12px"><div class="v">${S.first} von ${S.total}</div><div class="k" style="margin:0">beim ersten Versuch richtig</div></section>
- ${left&&S.mode==='due'?`<button class="btn" data-a="start" data-m="due" data-id="${S.deckId||''}" style="margin-bottom:10px">Weiter, noch ${left} fällig</button>`:''}<button class="btn sec" data-a="quit">Fertig</button>
+ <section class="kk ${S.shown?'sw':''}"><div class="hd"><span>${esc(lab)}</span><span>${S.mode==='test'?'Test':it.miss||it.again?'nochmal':esc(d.name)}</span></div><div class="mid ${front.length>90||back.length>90?'l':''}"><div class="q ${lg(front)}">${esc(front)}</div>
+ ${S.shown?`<div class="a ${lg(back)}">${esc(back)}</div>${v?`<div class="verd ${v.ok?'ok':'no'}">${esc(v.t)}</div>`:S.typed?`<div class="verd me">Deine Antwort: ${esc(S.typed)}</div>`:''}${c.n?`<div class="n">${esc(c.n)}</div>`:''}`:''}</div>${S.shown?'<span class="stamp r">Gewusst</span><span class="stamp x">Nicht gewusst</span><span class="stamp u">Wiederholen</span>':'<div class="hint">Zweimal tippen zeigt die Lösung</div>'}</section>
+ ${S.shown?`<div class="ways" ${S.mode==='test'?'style="grid-template-columns:1fr 1fr"':''}><button class="x ${v&&!v.ok?'on':''}" data-a="no">${I.aL}Nicht gewusst</button>${S.mode==='test'?'':`<button class="u" data-a="again">${I.aU}Wiederholen</button>`}<button class="r ${v&&v.ok?'on':''}" data-a="yes">${I.aR}Gewusst</button></div>`
+ :`<textarea class="tin" id="tin" rows="1" placeholder="Hier tippen und Antwort aufschreiben" aria-label="Antwort aufschreiben" ${vk?'autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"':''} autocomplete="off"></textarea><button class="btn" data-a="flip">Lösung zeigen</button>`}`}
+function vDone(){const ds=S.deckId?[deckOf(S.deckId)]:db.decks,left=ds.filter(Boolean).reduce((a,d)=>a+dueItems(d).length,0),M=S.missed.map(id=>db.cards.find(c=>c.id===id)).filter(Boolean),prev=S.mode==='test'?(deckOf(S.deckId)?.tests||[]).slice(-2,-1)[0]:null;
+ return`<header class="top"><h1>${S.mode==='test'?'Test fertig':'Runde fertig'}</h1><button class="ib" data-a="undo" aria-label="Letzte Antwort zurücknehmen">${I.undo}</button></header><section class="hero" style="margin-top:12px"><div class="v">${S.first} von ${S.total}</div><div class="k" style="margin:0">${S.mode==='test'?Math.round(S.first/S.total*100)+' % richtig'+(prev?', letztes Mal '+Math.round(prev.ok/prev.n*100)+' %':'')+(M.length?'. Die falschen sind jetzt wieder fällig.':''):'beim ersten Versuch richtig'}</div></section>
+ ${left&&(S.mode==='due'||S.mode==='test')?`<button class="btn" data-a="start" data-m="due" data-id="${S.deckId||''}" style="margin-bottom:10px">${S.mode==='test'?left+' fällige lernen':`Weiter, noch ${left} fällig`}</button>`:''}<button class="btn sec" data-a="quit">Fertig</button>
  ${M.length?`<div class="gt">Nochmal anschauen</div><div class="list">${M.map(c=>cardRow(c,deckOf(c.deck))).join('')}</div>`:''}`}
 /* Sheets */
 function open(title,body,onSave,cancel='Abbrechen'){close();const w=document.createElement('div');
@@ -294,6 +314,12 @@ function deckForm(id){const d=id?deckOf(id):{typ:'vok',dir:'r',name:'',fach:'',e
  const paint=()=>{w.querySelectorAll('#typ button').forEach(b=>b.classList.toggle('on',b.dataset.v===typ));const h=w.querySelector('#d-h').checked,L=w.querySelector('#d-f').value.trim()||'Fremdsprache';w.querySelector('#d-r').classList.toggle('hidden',!h);w.querySelector('#d-t').classList.toggle('hidden',!h);
   w.querySelector('#dir').innerHTML=[['r','Deutsch → '+L,'Du siehst Deutsch und sagst '+L],['v',L+' → Deutsch','Du siehst '+L+' und sagst Deutsch'],['b','Beides','Jede Karte wird in beide Richtungen abgefragt']].map(([k,t,u])=>`<button class="opt ${dir===k?'on':''}" data-v="${k}" aria-pressed="${dir===k}"><span><b>${esc(t)}</b><small>${esc(u)}</small></span>${ic('<path d="m5 12 5 5 9-10"/>')}</button>`).join('');w.querySelector('#dw').classList.toggle('hidden',typ!=='vok');w.querySelector('#d-s').classList.toggle('hidden',typ==='vok')};
  w.querySelector('#typ').onclick=e=>{if(e.target.dataset.v){typ=e.target.dataset.v;sheet.dirty=true;paint()}};w.querySelector('#dir').onclick=e=>{const b=e.target.closest('[data-v]');if(b){dir=b.dataset.v;sheet.dirty=true;paint()}};w.querySelector('#d-h').onchange=paint;w.querySelector('#d-f').oninput=paint;paint()}
+function planSheet(d){const P=plan(d),T=[...(d.tests||[])].reverse(),nm=x=>x===today()?'Heute':x===add(today(),1)?'Morgen':deDate(x);
+ open('Plan',`<div class="panel" style="box-shadow:none"><div class="pct"><span>Lernstand</span><b>${score(d)} %</b></div>${bar(counts(d))}<p class="note" style="margin:10px 0 0">100 % heißt: jede Karte an 3 verschiedenen Tagen hintereinander gewusst.</p></div>
+ <button class="btn" data-a="test">Test starten</button><p class="note">${Math.min(TESTN,cardsOf(d.id).length)} zufällige Karten ohne zweiten Versuch. Du bewertest dich selbst.</p>
+ <div class="gt">${d.exam&&d.exam>today()?'Bis zur Arbeit am '+deDate(d.exam):'Nächste 2 Wochen'}</div><div class="grp">${P.map(x=>`<div class="pl ${x.t?'t':''}"><span>${nm(x.d)}</span><b>${[x.n?kn(x.n):'',x.t?(x.d===today()&&testToday(d)?'Test erledigt':'Test'):''].filter(Boolean).join(' + ')}</b></div>`).join('')||'<div class="pl"><span>Gerade ist nichts geplant.</span></div>'}</div>
+ <p class="note">Gerechnet für den Fall, dass du alles weißt. Nicht gewusste Karten kommen dazu, der Plan passt sich an.${d.exam?'':' Tests plant Flip, sobald du beim Stapel „Für eine Arbeit lernen“ einschaltest.'}</p>
+ ${T.length?`<div class="gt">Deine Tests</div><div class="grp">${T.slice(0,15).map(t=>`<div class="pl"><span>${deDate(t.d)}</span><span class="note">${t.ok} von ${t.n}</span><b>${Math.round(t.ok/t.n*100)} %</b></div>`).join('')}</div>`:''}`,null,'Fertig')}
 const labs=d=>d.typ==='vok'?[d.fach||'Fremdsprache','Deutsch','Beispielsatz oder Merkhilfe']:['Frage oder Begriff','Antwort','Merkhilfe'];
 function cardForm(deckId,id){const d=deckOf(deckId),c=id?db.cards.find(x=>x.id===id):{f:'',b:'',n:''},L=labs(d);
  const w=open(id?'Karte bearbeiten':'Neue Karte',`<div class="grp"><label class="tl" for="c-f">${esc(L[0])}</label><textarea id="c-f" rows="2" ${d.typ==='vok'?'autocapitalize="off"':''}>${esc(c.f)}</textarea></div><div class="grp"><label class="tl" for="c-b">${esc(L[1])}</label><textarea id="c-b" rows="3" ${d.typ==='vok'?'autocapitalize="off"':''}>${esc(c.b)}</textarea></div><div class="grp"><label class="tl" for="c-n">${L[2]} (freiwillig)</label><textarea id="c-n" rows="2">${esc(c.n||'')}</textarea></div>
@@ -301,20 +327,22 @@ function cardForm(deckId,id){const d=deckOf(deckId),c=id?db.cards.find(x=>x.id==
   const f=val('#c-f'),b=val('#c-b'),n=val('#c-n');if(!f||!b){toast('Beide Seiten ausfüllen');return false}
   if(id)Object.assign(c,{f,b,n});else db.cards.push({id:uid(),deck:deckId,f,b,n,s:{}});save()});
  if(!id)w.querySelector('#c-f').focus()}
-function parse(t){return t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const sep=l.includes('\t')?'\t':l.includes('|')?'|':l.includes(';')?';':/\s[=–]\s/.test(l)?/\s[=–]\s/:null;
+function parse(t){return t.split(/\r?\n/).map(l=>l.replace(/\*\*/g,'').replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').trim().replace(/^\|\s*|\s*\|$/g,'').trim()).filter(l=>l&&!/^```/.test(l)&&!/^[\s|:\-]+$/.test(l)).map(l=>{const sep=l.includes('\t')?'\t':l.includes('|')?'|':l.includes(';')?';':/\s[=–]\s/.test(l)?/\s[=–]\s/:null;
  const p=sep?l.split(sep).map(x=>x.trim().replace(/\\n/g,'\n')):[l];return{f:p[0],b:p[1]||'',n:p.slice(2).filter(Boolean).join(', '),ok:!!(p[0]&&p[1]),l}})}
-function pasteForm(d){const L=labs(d);let swap=false;
- const w=open('Viele einfügen',`<p class="note">Eine Karte pro Zeile: <b>${esc(L[0])} | ${esc(L[1])} | Merkhilfe</b>. Statt | gehen auch Tab, Semikolon oder =.</p><div class="grp"><textarea id="p-t" rows="7" aria-label="Kartenliste" style="padding-top:12px" placeholder="${d.typ==='vok'?'il libro | das Buch\nla casa | das Haus':'Was ist Osmose? | Diffusion von Wasser durch eine semipermeable Membran'}"></textarea></div>
- <div class="grp"><div class="f"><label for="p-s">Seiten tauschen</label><span class="tg"><input type="checkbox" role="switch" id="p-s"><i></i></span></div></div><div class="grp pv hidden" id="p-v"></div><button class="btn sec" data-a="prompt">Anleitung für Claude kopieren</button><p class="note">Schick die Anleitung mit einem Foto deiner Vokabelliste oder deines Hefts in einen Chat und füge die Antwort hier ein.</p>`,()=>{
-  const R=rows();const ok=R.filter(r=>r.ok&&!r.dup);if(!ok.length){toast('Keine neuen gültigen Zeilen');return false}ok.forEach(r=>db.cards.push({id:uid(),deck:d.id,f:r.f,b:r.b,n:r.n,s:{}}));save();toast(kn(ok.length)+' hinzugefügt')});
- const rows=()=>{const have=new Set(cardsOf(d.id).map(c=>norm(c.f)+'|'+norm(c.b)));return parse(w.querySelector('#p-t').value).map(r=>{if(swap&&r.ok)[r.f,r.b]=[r.b,r.f];const k=norm(r.f)+'|'+norm(r.b);r.dup=r.ok&&have.has(k);have.add(k);return r})};
+function pasteForm(d,photo){const L=labs(d);let swap=false;
+ const w=open(photo?'Karten aus Fotos':'Liste einfügen',`${photo?`<div class="grp"><div class="stp"><b>1</b><div>Anleitung kopieren<br><button class="mini" data-a="prompt">Kopieren</button></div></div><div class="stp"><b>2</b><div>Gemini oder Claude öffnen, Anleitung einfügen und deine Fotos dazu schicken<br><a class="mini" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a><a class="mini" href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a></div></div><div class="stp"><b>3</b><div>Antwort kopieren und hier einfügen<br><button class="mini" id="p-c">Einfügen</button><label class="mini" for="p-f" style="cursor:pointer">Textdatei</label><input type="file" id="p-f" accept=".txt,.csv,.tsv,.md,text/*" class="hidden"></div></div></div><p class="note">Die Fotos gehen dabei an Google oder Anthropic. Flip selbst schickt nichts ab.</p>`:''}<p class="note">Eine Karte pro Zeile: <b>${esc(L[0])} | ${esc(L[1])} | Merkhilfe</b>. Statt | gehen auch Tab, Semikolon oder =.</p><div class="grp"><textarea id="p-t" rows="7" aria-label="Kartenliste" style="padding-top:12px" placeholder="${d.typ==='vok'?'il libro | das Buch\nla casa | das Haus':'Was ist Osmose? | Diffusion von Wasser durch eine semipermeable Membran'}"></textarea></div>
+ <div class="grp"><div class="f"><label for="p-s">Seiten tauschen</label><span class="tg"><input type="checkbox" role="switch" id="p-s"><i></i></span></div></div><div class="grp pv hidden" id="p-v"></div>`,()=>{
+  const R=rows(),ok=R.filter(r=>r.ok&&!r.dup);if(!ok.length){toast('Keine neuen gültigen Zeilen');return false}ok.forEach(r=>db.cards.push({id:uid(),deck:d.id,f:r.f,b:r.b,n:r.n,s:{}}));save();toast(kn(ok.length)+' hinzugefügt')});
+ const rows=()=>{const have=new Set(cardsOf(d.id).map(c=>norm(c.f)+'|'+norm(c.b)));return parse(w.querySelector('#p-t').value).map(r=>{if(swap&&r.ok)[r.f,r.b]=[r.b,r.f];const k=norm(r.f)+'|'+norm(r.b);r.dup=r.ok&&have.has(k);have.add(k);return r}).filter(r=>!(norm(r.f)===norm(L[0])&&norm(r.b)===norm(L[1])))};
+ const put=t=>{const e=w.querySelector('#p-t');e.value=(e.value.trim()?e.value.trim()+'\n':'')+t;e.dispatchEvent(new Event('input',{bubbles:true}));e.scrollIntoView({block:'center'})};
+ if(photo){w.querySelector('#p-c').onclick=async()=>{try{put(await navigator.clipboard.readText())}catch(e){w.querySelector('#p-t').focus();toast('Lange ins Feld drücken und „Einsetzen“ wählen')}};w.querySelector('#p-f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)put(await f.text())}}
  w.addEventListener('input',()=>{swap=w.querySelector('#p-s').checked;const R=rows(),bad=R.filter(r=>!r.ok),v=w.querySelector('#p-v');v.classList.toggle('hidden',!R.length);
   v.innerHTML=`<div><b>${kn(R.filter(r=>r.ok&&!r.dup).length)} erkannt</b>${R.some(r=>r.dup)?', '+R.filter(r=>r.dup).length+' doppelt':''}</div>`+bad.map(r=>`<div style="color:var(--red)">Rückseite fehlt: ${esc(r.l)}</div>`).join('')+R.filter(r=>r.ok).slice(0,8).map(r=>`<div>${esc(r.f)}<br><span class="note">${esc(r.b)}</span></div>`).join('')});
- w.querySelector('#p-t').focus()}
-const promptTxt=d=>{const L=labs(d);return`Erstelle Karteikarten aus dem Material, das ich mitschicke${d.fach?' (Fach: '+d.fach+')':''}. Antworte nur mit einem Codeblock, eine Karte pro Zeile, in diesem Format:\n${L[0]} | ${L[1]} | ${L[2]}\nDas dritte Feld darf fehlen. Kein | innerhalb der Felder. Zeilenumbrüche in einer Antwort als \\n schreiben. ${d.typ==='vok'?'Nomen immer mit Artikel. ':'Eine Sache pro Karte, kurze Antworten. '}Nimm nur Inhalte aus dem Material und frag nach, wenn etwas unleserlich ist.`};
+ if(!photo)w.querySelector('#p-t').focus()}
+const promptTxt=d=>{const L=labs(d);return`Erstelle Karteikarten aus den Fotos, die ich mitschicke, zum Beispiel Lernzettel, Heft oder Buchseite${d.fach?' (Fach: '+d.fach+')':''}. Antworte nur mit einem Codeblock, eine Karte pro Zeile, in diesem Format:\n${L[0]} | ${L[1]} | ${L[2]}\nDas dritte Feld darf fehlen. Kein | innerhalb der Felder. Zeilenumbrüche in einer Antwort als \\n schreiben. ${d.typ==='vok'?'Nomen immer mit Artikel. ':'Eine Sache pro Karte, kurze Antworten. '}Decke alles Wichtige ab, aber nimm nur Inhalte aus den Fotos. Wenn etwas unleserlich ist, lass die Karte weg und nenne die Stelle unter dem Codeblock.`};
 function settings(){const s=db.settings,y=db.sync||{};
  const w=open('Einstellungen',`<div class="gt">Karten pro Runde</div><div class="grp"><div class="seg" id="rs">${[10,20,30,0].map(n=>`<button data-v="${n}" class="${s.round===n?'on':''}">${n||'Alle'}</button>`).join('')}</div></div>
- <div class="grp"><div class="f"><label for="ty">Vokabeln eintippen</label><span class="tg"><input id="ty" type="checkbox" role="switch" ${s.type?'checked':''}><i></i></span></div></div>
+ <div class="grp"><div class="f"><label for="ty">Bei Vokabeln gleich die Tastatur öffnen</label><span class="tg"><input id="ty" type="checkbox" role="switch" ${s.type?'checked':''}><i></i></span></div></div>
  <div class="gt">So wird wiederholt</div><p class="note">Gewusst: Die Karte kommt nach 1, 3, 7, 14, 30, 60 und dann 120 Tagen wieder. Nicht gewusst: Sie kommt in derselben Runde nochmal und am nächsten Tag wieder. Wiederholen: Sie kommt in derselben Runde nochmal und zählt nicht als Fehler. „Sitzt“ heißt: an 3 verschiedenen Tagen hintereinander auf Anhieb gewusst.</p>
  <div class="gt">Daten</div><p class="note">Zuletzt gesichert: ${stamp(y.lastExport)}<br>Zuletzt geholt: ${stamp(y.lastImport)}<br>Deine Karten liegen nur auf diesem Gerät. Beim Gerätewechsel vorher Holen, nachher Sichern.</p>
  ${ls.get(BACKUP)?'<button class="btn sec" data-a="unimport">Stand vor dem letzten Holen zurück</button>':''}<button class="btn danger" data-a="wipe">Alle Daten hier löschen</button>`,null,'Fertig');
@@ -334,10 +362,11 @@ $('#fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try
  if(!ls.set(KEY,JSON.stringify(db)))toast('Speichern fehlgeschlagen');S=null;view={n:'home'};render();toast('Geholt')};
 /* Ereignisse */
 const done=()=>{close();render()};
+document.addEventListener('change',e=>{if(e.target.id==='mix'){deckOf(view.id).mix=e.target.checked;save()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#res').innerHTML=homeBody()}});
-document.addEventListener('submit',e=>{if(e.target.id==='tf'){e.preventDefault();S.typed=$('#tin').value.trim();S.shown=true;render()}});
-document.addEventListener('keydown',e=>{if(sheet){if(e.key==='Escape'&&!sheet.dirty)close();return}if(view.n!=='study'||e.metaKey||e.ctrlKey||e.target.id==='tin')return;
- if(!S.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();S.shown=true;render()}else if(S.shown&&(e.key==='1'||e.key==='ArrowLeft')){e.preventDefault();answer(false)}else if(S.shown&&(e.key==='2'||e.key==='ArrowRight')){e.preventDefault();answer(true)}else if(S.shown&&(e.key==='3'||e.key==='ArrowUp')){e.preventDefault();answer('again')}else if(e.key==='Escape')act('quit',{})});
+document.addEventListener('input',e=>{if(e.target.id==='tin'){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+2+'px'}});
+document.addEventListener('keydown',e=>{if(sheet){if(e.key==='Escape'&&!sheet.dirty)close();return}if(view.n!=='study'||e.metaKey||e.ctrlKey)return;if(e.target.id==='tin'){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&cur().d.typ==='vok'){e.preventDefault();reveal()}return}
+ if(!S.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();reveal()}else if(S.shown&&(e.key==='1'||e.key==='ArrowLeft')){e.preventDefault();answer(false)}else if(S.shown&&(e.key==='2'||e.key==='ArrowRight')){e.preventDefault();answer(true)}else if(S.shown&&(e.key==='3'||e.key==='ArrowUp')){e.preventDefault();answer('again')}else if(e.key==='Escape')act('quit',{})});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&!t.disabled)act(t.dataset.a,t.dataset)});
 async function act(a,x){switch(a){
  case'home':view={n:'home'};render();scrollTo(0,0);break;
@@ -345,8 +374,8 @@ async function act(a,x){switch(a){
  case'newdeck':deckForm();break;case'editdeck':deckForm(view.id);break;
  case'newcard':cardForm(view.id);break;
  case'card':{const c=db.cards.find(c=>c.id===x.id);if(c)cardForm(c.deck,c.id);break}
- case'paste':pasteForm(deckOf(view.id));break;
- case'prompt':try{await navigator.clipboard.writeText(promptTxt(deckOf(view.id)));toast('Kopiert')}catch(e){toast('Kopieren hat nicht geklappt')}break;
+ case'paste':pasteForm(deckOf(view.id));break;case'photo':pasteForm(deckOf(view.id),true);break;
+ case'prompt':try{await navigator.clipboard.writeText(promptTxt(deckOf(view.id)));toast('Kopiert, jetzt in Gemini oder Claude einfügen')}catch(e){toast('Kopieren hat nicht geklappt')}break;
  case'close':close();break;
  case'save':if(sheet.onSave()!==false)done();break;
  case'savemore':if(sheet.onSave()!==false){done();cardForm(view.id);toast('Karte gespeichert')}break;
@@ -355,7 +384,7 @@ async function act(a,x){switch(a){
  case'deldeck':{const d=deckOf(view.id);if(await ask('Stapel löschen?',`„${esc(d.name)}“ mit ${kn(cardsOf(d.id).length)} wird gelöscht. Das lässt sich nicht rückgängig machen.`,'Löschen',true)){db.cards=db.cards.filter(c=>c.deck!==d.id);db.decks=db.decks.filter(y=>y!==d);save();view={n:'home'};render()}break}
  case'resetdeck':{const id=view.id;if(await ask('Lernstand zurücksetzen?','Alle Karten in diesem Stapel gelten wieder als neu. Die Karten selbst bleiben.','Zurücksetzen',true)){cardsOf(id).forEach(c=>c.s={});save();render()}break}
  case'start':start(x.m,x.id||'');break;
- case'flip':S.shown=true;render();break;case'yes':answer(true);break;case'no':answer(false);break;case'again':answer('again');break;case'undo':undo();break;
+ case'flip':reveal();break;case'plan':planSheet(deckOf(view.id));break;case'test':close();start('test',view.id||x.id);break;case'yes':answer(true);break;case'no':answer(false);break;case'again':answer('again');break;case'undo':undo();break;
  case'quit':view=S&&S.deckId&&deckOf(S.deckId)?{n:'deck',id:S.deckId}:{n:'home'};S=null;render();scrollTo(0,0);break;
  case'settings':settings();break;case'export':doExport();break;case'import':$('#fileIn').value='';$('#fileIn').click();break;
  case'unimport':if(await ask('Stand zurückholen?','Der Stand von direkt vor dem letzten Holen ersetzt den jetzigen.','Zurückholen')){try{db=JSON.parse(ls.get(BACKUP));ls.del(BACKUP);save();view={n:'home'};render()}catch(e){toast('Kein Stand gefunden')}}break;
