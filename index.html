@@ -117,7 +117,7 @@ textarea.tin{min-height:50px;max-height:130px;resize:none}
 .grp{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:14px}
 .sb .gt{margin-top:6px}
 .f{display:flex;align-items:center;gap:12px;padding:0 14px;min-height:50px;border-bottom:1px solid var(--line)}
-.f:last-child{border:0}.f label{flex:none}.f input,.f select{flex:1;min-width:0;border:0;background:none;text-align:right;outline:none;padding:12px 0}
+.f:last-child{border:0}.f label{flex:0 1 auto}.f input,.f select{flex:1;min-width:0;border:0;background:none;text-align:right;outline:none;padding:12px 0}
 .f input[type=checkbox]{flex:none;width:24px;height:24px;margin-left:auto;accent-color:var(--accent)}
 .f input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px}
 textarea{width:100%;display:block;border:0;background:none;outline:none;padding:4px 14px 12px;resize:vertical;min-height:70px}
@@ -142,6 +142,22 @@ textarea{width:100%;display:block;border:0;background:none;outline:none;padding:
 @media (min-width:760px){.app{padding:28px 32px 110px}body.st .app{padding-bottom:28px}.sheet{bottom:auto;top:50%;transform:translateY(-50%);border-radius:20px;max-height:88vh;animation:none}h1{font-size:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Erscheinungsbild: automatisch, hell oder dunkel. Gilt nur fuer dieses Geraet, wird nicht mit gesichert */
+const MODUS_KEY='flip-modus';
+function modus(){try{const m=localStorage.getItem(MODUS_KEY);return m==='hell'||m==='dunkel'?m:'auto'}catch(e){return'auto'}}
+function applyModus(){
+ const m=modus(),D='(prefers-color-scheme: dark)',want=m==='dunkel'?D+', (min-width: 1px)':m==='hell'?D+' and (max-width: 1px)':D;
+ for(const s of document.styleSheets){let R;try{R=s.cssRules}catch(e){continue}for(const r of R)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText)&&r.media.mediaText!==want)r.media.mediaText=want}
+ document.documentElement.style.colorScheme=m==='dunkel'?'dark':m==='hell'?'light':'light dark';
+ const L=[...document.querySelectorAll('meta[name=theme-color][media]')];L.forEach(e=>e.dataset.c=e.dataset.c||e.content);
+ const dk=L.find(e=>/dark/.test(e.media)),hl=L.find(e=>/light/.test(e.media));if(dk&&hl)L.forEach(e=>e.content=(m==='dunkel'?dk:m==='hell'?hl:e).dataset.c);
+}
+function modusHtml(c){return[['auto','Automatisch'],['hell','Hell'],['dunkel','Dunkel']].map(([k,l])=>`<button type="button" class="${c||''} ${modus()===k?'on':''}" data-modus="${k}" aria-pressed="${modus()===k}">${l}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-modus]');if(!b)return;try{localStorage.setItem(MODUS_KEY,b.dataset.modus)}catch(x){}applyModus();
+ document.querySelectorAll('[data-modus]').forEach(x=>{const on=x.dataset.modus===modus();x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
+applyModus();
+</script>
 </head>
 <body>
 <main class="app" id="app"></main>
@@ -341,7 +357,7 @@ function pasteForm(d,photo){const L=labs(d);let swap=false;
  if(!photo)w.querySelector('#p-t').focus()}
 const promptTxt=d=>{const L=labs(d);return`Erstelle Karteikarten aus den Fotos, die ich mitschicke, zum Beispiel Lernzettel, Heft oder Buchseite${d.fach?' (Fach: '+d.fach+')':''}. Antworte nur mit einem Codeblock, eine Karte pro Zeile, in diesem Format:\n${L[0]} | ${L[1]} | ${L[2]}\nDas dritte Feld darf fehlen. Kein | innerhalb der Felder. Zeilenumbrüche in einer Antwort als \\n schreiben. ${d.typ==='vok'?'Nomen immer mit Artikel. ':'Eine Sache pro Karte, kurze Antworten. '}Decke alles Wichtige ab, aber nimm nur Inhalte aus den Fotos. Wenn etwas unleserlich ist, lass die Karte weg und nenne die Stelle unter dem Codeblock.`};
 function settings(){const s=db.settings,y=db.sync||{};
- const w=open('Einstellungen',`<div class="gt">Karten pro Runde</div><div class="grp"><div class="seg" id="rs">${[10,20,30,0].map(n=>`<button data-v="${n}" class="${s.round===n?'on':''}">${n||'Alle'}</button>`).join('')}</div></div>
+ const w=open('Einstellungen',`<div class="gt">Erscheinungsbild</div><div class="grp"><div class="seg">${modusHtml()}</div></div><div class="gt">Karten pro Runde</div><div class="grp"><div class="seg" id="rs">${[10,20,30,0].map(n=>`<button data-v="${n}" class="${s.round===n?'on':''}">${n||'Alle'}</button>`).join('')}</div></div>
  <div class="grp"><div class="f"><label for="ty">Bei Vokabeln gleich die Tastatur öffnen</label><span class="tg"><input id="ty" type="checkbox" role="switch" ${s.type?'checked':''}><i></i></span></div></div>
  <div class="gt">So wird wiederholt</div><p class="note">Gewusst: Die Karte kommt nach 1, 3, 7, 14, 30, 60 und dann 120 Tagen wieder. Nicht gewusst: Sie kommt in derselben Runde nochmal und am nächsten Tag wieder. Wiederholen: Sie kommt in derselben Runde nochmal und zählt nicht als Fehler. „Sitzt“ heißt: an 3 verschiedenen Tagen hintereinander auf Anhieb gewusst.</p>
  <div class="gt">Daten</div><p class="note">Zuletzt gesichert: ${stamp(y.lastExport)}<br>Zuletzt geholt: ${stamp(y.lastImport)}<br>Deine Karten liegen nur auf diesem Gerät. Beim Gerätewechsel vorher Holen, nachher Sichern.</p>
